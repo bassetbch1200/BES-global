@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BES global — منصة الشحن والحساب</title>
+<style>
+  :root {
+    --bg-dark: #06070a;
+    --bg-mid: #0c0f16;
+    --card-bg: #121620;
+    --input-bg: #080a0f;
+    --gold-light: #f7df9e;
+    --gold: #d9a441;
+    --gold-deep: #9c6a19;
+    --gold-glow: rgba(217, 164, 65, 0.26);
+    --text: #f8f5ee;
+    --muted: #a39b8b;
+    --border-gold: rgba(217, 164, 65, 0.28);
+    --border-soft: rgba(255, 255, 255, 0.08);
+    --ok: #38d399;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(217, 164, 65, 0.16) 0%, rgba(6, 7, 10, 0.96) 52%, var(--bg-dark) 100%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px 48px;
+  }
+
+  .login-wrapper {
+    width: 100%;
+    max-width: 410px;
+  }
+
+  .login-wrapper.hidden {
+    display: none;
+  }
+
+  .app-wrapper {
+    width: 100%;
+    max-width: 560px;
+    display: none;
+  }
+
+  .app-wrapper.active {
+    display: block;
+  }
+
+  .brand-header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .brand-emblem-frame {
+    width: 78px;
+    height: 78px;
+    margin: 0 auto 10px;
+    border-radius: 20px;
+    padding: 2px;
+    background: linear-gradient(145deg, var(--gold-light), var(--gold), var(--gold-deep));
+    box-shadow: 0 10px 28px var(--gold-glow);
+  }
+
+  .brand-emblem {
+    width: 100%;
+    height: 100%;
+    border-radius: 18px;
+    background: radial-gradient(circle at 30% 20%, #242a3a, #080a0f 82%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .brand-emblem svg {
+    width: 48px;
+    height: 48px;
+    display: block;
+  }
+
+  .brand-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--gold-light);
+    letter-spacing: 0.4px;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .auth-card, .platform-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(22, 27, 39, 0.97) 0%, rgba(13, 16, 24, 0.99) 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: 20px;
+    padding: 24px 20px 22px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68);
+    overflow: hidden;
+  }
+
+  .auth-card::before, .platform-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 14%;
+    right: 14%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold-light), var(--gold), transparent);
+  }
+
+  .auth-title {
+    margin: 0 0 8px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .signup-prompt {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .signup-prompt button,
+  .signup-prompt a {
+    background: none;
+    border: none;
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0 3px;
+    cursor: pointer;
+  }
+
+  .channel-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: #07090e;
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid rgba(217, 164, 65, 0.22);
+    margin-bottom: 18px;
+  }
+
+  .channel-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 11px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s ease;
+  }
+
+  .channel-btn.active {
+    background: linear-gradient(145deg, #1b202e, #06070a);
+    color: var(--gold-light);
+    border: 1px solid rgba(217, 164, 65, 0.6);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(247, 223, 158, 0.25);
+  }
+
+  .field-group {
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .input-control {
+    width: 100%;
+    background: var(--input-bg);
+    color: var(--text);
+    border: 1px solid rgba(217, 164, 65, 0.25);
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .input-control::placeholder {
+    color: #7c7669;
+  }
+
+  .input-control:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.15);
+  }
+
+  .password-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .password-box .input-control {
+    padding-left: 44px;
+  }
+
+  .toggle-eye {
+    position: absolute;
+    left: 12px;
+    background: none;
+    border: none;
+    color: var(--gold);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 4px;
+    display: grid;
+    place-items: center;
+  }
+
+  .terms-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 14px 0 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .terms-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--gold);
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .terms-row label {
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .btn-submit-gold {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(247, 223, 158, 0.78);
+    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 54%, var(--gold-deep) 100%);
+    color: #080a0f;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(217, 164, 65, 0.3);
+    transition: transform 0.14s ease, filter 0.2s ease;
+  }
+
+  .btn-submit-gold:active {
+    transform: scale(0.99);
+    filter: brightness(0.96);
+  }
+
+  .btn-home-dark {
+    width: 100%;
+    margin-top: 11px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(217, 164, 65, 0.32);
+    background: linear-gradient(180deg, #171c28, #090b10);
+    color: var(--gold-light);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .btn-home-dark:hover {
+    border-color: var(--gold);
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 16px;
+  }
+
+  .user-meta-title {
+    margin: 0 0 3px;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+
+  .user-meta-sub {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ok);
+    background: rgba(56, 211, 153, 0.1);
+    border: 1px solid rgba(56, 211, 153, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: #07090e;
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid rgba(217, 164, 65, 0.22);
+    margin-bottom: 18px;
+  }
+
+  .nav-tab-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s ease;
+  }
+
+  .nav-tab-btn.active {
+    background: linear-gradient(145deg, #1b202e, #06070a);
+    color: var(--gold-light);
+    border: 1px solid rgba(217, 164, 65, 0.6);
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .section-heading {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+
+  .section-desc {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .preset-btn {
+    background: var(--input-bg);
+    border: 1px solid rgba(217, 164, 65, 0.25);
+    border-radius: 12px;
+    padding: 12px 8px;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .preset-btn.selected {
+    background: linear-gradient(145deg, #1d2333, #090c12);
+    border-color: var(--gold);
+    color: var(--gold-light);
+    box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.18);
+  }
+
+  .method-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .method-card {
+    background: var(--input-bg);
+    border: 1px solid rgba(217, 164, 65, 0.22);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: right;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .method-card.selected {
+    border-color: var(--gold);
+    background: linear-gradient(145deg, #1b202e, #080a0f);
+  }
+
+  .method-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold-light);
+    margin-bottom: 3px;
+  }
+
+  .method-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: var(--input-bg);
+    border: 1px solid rgba(217, 164, 65, 0.2);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .history-box {
+    background: var(--input-bg);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 14px;
+  }
+
+  .history-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--gold-light);
+    margin: 0 0 8px;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 7px 0;
+    border-top: 1px solid var(--border-soft);
+    color: var(--muted);
+  }
+
+  .history-item:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(6px);
+    padding: 16px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-backdrop.show,
+  .modal-backdrop:target {
+    display: flex;
+  }
+
+  .modal-box {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    background: linear-gradient(180deg, #161b27, #0c0f16);
+    border: 1px solid var(--border-gold);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+
+  .close-modal {
+    background: #0a0c12;
+    color: var(--muted);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 95;
+    background: #141925;
+    color: var(--gold-light);
+    border: 1px solid rgba(217, 164, 65, 0.55);
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: none;
+    max-width: 92%;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+  }
+
+  .toast.show {
+    display: block;
+  }
+
+  /* BES GLOBAL redesigned dashboard */
+  body{justify-content:flex-start;min-height:100vh;padding:18px 12px 30px;background:radial-gradient(circle at 50% -10%,rgba(217,164,65,.18),transparent 36%),#07090d}
+  .app-wrapper{max-width:480px;width:100%;padding-bottom:12px}
+  .app-wrapper .brand-header{display:flex;align-items:center;gap:10px;text-align:right;margin:0 0 12px;padding:4px 2px}
+  .app-wrapper .brand-emblem-frame{width:43px;height:43px;border-radius:13px;margin:0;padding:1px;flex:0 0 43px}
+  .app-wrapper .brand-emblem{border-radius:12px}.app-wrapper .brand-emblem svg{width:31px;height:31px}
+  .app-wrapper .brand-name{font-size:17px}.app-wrapper .brand-sub{font-size:9px;letter-spacing:1px}
+  .platform-card{padding:14px 13px 82px;border-radius:22px;background:linear-gradient(180deg,#11151d,#090c12);border-color:rgba(217,164,65,.3)}
+  .top-bar{margin-bottom:10px;padding-bottom:10px}.user-meta-title{font-size:14px}.user-meta-sub{font-size:10px}
+  .status-pill{font-size:10px}.market-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:auto;white-space:nowrap;padding:9px 10px;margin:0 0 14px;border:1px solid var(--border-soft);border-radius:12px;background:#090c12;font-size:9px;color:var(--muted)}
+  .market-strip b{color:#eee;font-weight:700}.market-strip i,.market-list i{font-style:normal;color:#39c98a}.market-strip .down,.market-list .down{color:#e17b75}
+  .view-panel{min-height:360px}.view-panel.active{display:block}.section-heading{font-size:17px}.section-desc{font-size:11px;margin-bottom:13px}
+  .page-title-row,.welcome-line,.balance-head,.balance-foot,.section-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .demo-chip{font-size:9px;padding:5px 9px;border-radius:20px;color:var(--gold-light);border:1px solid var(--border-gold);background:rgba(217,164,65,.09);white-space:nowrap}
+  .muted-small{font-size:10px;color:var(--muted)}.avatar{width:37px;height:37px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#f4d98e,#a87926);color:#090b10;font-weight:900}
+  .balance-card{margin:12px 0;padding:17px;border-radius:17px;background:linear-gradient(120deg,#1b1b1b,#08090b 70%);border:1px solid rgba(217,164,65,.24);box-shadow:0 10px 25px #0007}
+  .balance-head{font-size:10px;color:#c7bdab}.balance-amount{font-size:31px;font-weight:850;letter-spacing:.2px;margin:10px 0;color:#fff}.balance-foot{border-top:1px solid #ffffff14;padding-top:10px;font-size:10px;color:#9f9b92}.balance-foot b{display:block;color:#f4d98e;font-size:12px;margin-top:3px}
+  .quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 20px}.quick-actions button{border:1px solid var(--border-soft);border-radius:13px;background:#090c12;color:#eee;padding:10px 3px;display:grid;justify-items:center;gap:5px;font-size:10px}.quick-actions button span{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#222631,#090b10);color:var(--gold-light);font-size:19px}.section-line{margin:17px 0 10px}.section-line h4,.subheading{font-size:13px;color:#f3e4bf;margin:0}.section-line span{font-size:9px;color:var(--muted)}
+  .service-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.service-grid button{min-height:95px;text-align:right;padding:12px;border:1px solid var(--border-soft);border-radius:14px;background:linear-gradient(145deg,#171b24,#0a0d13);color:#eee;display:grid;justify-items:start;gap:4px}.service-icon{font-size:21px;color:var(--gold-light)}.service-grid b{font-size:11px}.service-grid small{font-size:9px;color:var(--muted)}
+  .market-list{background:#090c12;border:1px solid var(--border-soft);border-radius:13px;padding:4px 11px}.market-list>div{display:grid;grid-template-columns:27px 1fr auto 48px;align-items:center;gap:7px;padding:10px 0;border-bottom:1px solid #ffffff0d;font-size:10px}.market-list>div:last-child{border:0}.market-list strong{font-size:10px;color:#eee}.market-list i{text-align:left;font-size:9px}
+  .coin-icon{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-style:normal}.usdt{background:#123d38;color:#49d7b1}.tron{background:#4b2028;color:#ff7180}.polygon{background:#28204d;color:#ad9bff}.eth{background:#202b40;color:#a9c5ff}.btc{background:#49311b;color:#f4b45f}
+  .network-list{display:grid;gap:7px;margin:10px 0 14px}.network-option{width:100%;display:flex;align-items:center;gap:10px;text-align:right;padding:10px;border-radius:12px;background:#090c12;color:#eee;border:1px solid var(--border-soft)}.network-option.selected{border-color:var(--gold);background:#171811}.network-option>span:nth-child(2){display:grid;gap:3px;flex:1}.network-option b{font-size:11px}.network-option small{font-size:9px;color:var(--muted)}.network-option em{font-size:9px;color:var(--gold-light);font-style:normal}.deposit-summary{padding:14px;border-radius:14px;background:#090b10;border:1px solid var(--border-gold);display:grid;gap:5px;margin:10px 0 15px}.deposit-summary span,.deposit-summary small{font-size:10px;color:var(--muted)}.deposit-summary strong{font-size:23px;color:#fff}.fine-print{font-size:9px;line-height:1.7;color:#968e80;margin:10px 2px}.history-box{margin-top:12px}.vip-list{display:grid;gap:10px}.vip-card{padding:13px;border:1px solid var(--border-gold);border-radius:14px;background:linear-gradient(110deg,#1a1d21,#0a0c11);display:grid;grid-template-columns:1fr auto;gap:6px}.vip-card b{color:var(--gold-light);font-size:13px}.vip-card small{color:var(--muted);font-size:9px}.vip-card strong{color:#f4dfaa;font-size:13px}.vip-card em{font-size:9px;color:#aaa;font-style:normal}.invite-card{padding:18px;border-radius:15px;background:linear-gradient(130deg,#1b1a16,#090b10);border:1px solid var(--border-gold);display:grid;gap:10px;text-align:center}.invite-card span{font-size:11px;color:var(--muted)}.invite-card strong{font-size:25px;letter-spacing:2px;color:var(--gold-light)}
+  .profile-card{display:flex;align-items:center;gap:12px;padding:14px;background:#090c12;border:1px solid var(--border-soft);border-radius:14px;margin:12px 0}.avatar.large{width:48px;height:48px;font-size:20px}.profile-card>div:last-child{display:grid;gap:4px}.profile-card b{font-size:12px}.profile-card small{font-size:10px;color:var(--muted);direction:ltr;text-align:right}.profile-menu{display:grid}.profile-menu button{display:flex;justify-content:space-between;padding:14px 5px;border:0;border-bottom:1px solid var(--border-soft);background:transparent;color:#eee;text-align:right;font-size:12px}.profile-menu button span{color:var(--gold);font-size:18px}.bottom-nav{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);padding:9px 5px 7px;background:rgba(7,9,13,.97);border-top:1px solid var(--border-gold);border-radius:0 0 21px 21px}.bottom-nav button{border:0;background:transparent;color:#8e887c;display:grid;justify-items:center;gap:3px;padding:2px}.bottom-nav button span{font-size:19px;line-height:21px}.bottom-nav button small{font-size:9px}.bottom-nav button.active{color:var(--gold-light)}.bottom-nav button.active span{filter:drop-shadow(0 0 5px #d9a44188)}
+  .nav-tabs{display:none}.notice-card{margin-top:13px;padding:10px;border-radius:11px;background:#18140c;border:1px solid #8f6c2d55;color:#cdbb91;font-size:9px;line-height:1.6}
+  @media(min-width:700px){.app-wrapper{max-width:480px}.login-wrapper{max-width:410px}}
+
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- شاشة الدخول الأولى المطابقة لهوية BES global -->
+<div class="login-wrapper" id="loginWrapper">
+  <div class="brand-header">
+    <div class="brand-emblem-frame">
+      <div class="brand-emblem">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار BES global">
+          <defs>
+            <linearGradient id="besGold" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f7df9e"/>
+              <stop offset="55%" stop-color="#d9a441"/>
+              <stop offset="100%" stop-color="#9c6a19"/>
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="22" stroke="url(#besGold)" stroke-width="2.2"/>
+          <ellipse cx="32" cy="32" rx="10" ry="22" stroke="url(#besGold)" stroke-width="1.5" opacity="0.8"/>
+          <path d="M10 35C22 25 42 25 54 29" stroke="url(#besGold)" stroke-width="2" stroke-linecap="round"/>
+          <text x="32" y="37" text-anchor="middle" fill="#f7df9e" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" letter-spacing="1.2">BES</text>
+        </svg>
+      </div>
+    </div>
+    <div class="brand-name">BES global</div>
+    <div class="brand-sub">GLOBAL ACCESS</div>
+  </div>
+
+  <div class="auth-card">
+    <h1 class="auth-title" id="formHeading">تسجيل الدخول</h1>
+
+    <div class="signup-prompt" id="toggleSignupRow">
+      ليس لديك حساب؟
+      <a href="#registerModal" id="toggleModeBtn" data-action="open-register" role="button">اشتراك</a>
+    </div>
+
+    <div class="channel-switch">
+      <button type="button" class="channel-btn active" id="btnEmailChannel">
+        تسجيل الدخول عبر البريد الإلكتروني
+      </button>
+      <button type="button" class="channel-btn" id="btnPhoneChannel">
+        تسجيل الدخول عبر الهاتف
+      </button>
+    </div>
+
+    <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+      <div class="field-group">
+        <input
+          type="email"
+          class="input-control"
+          id="accountField"
+          placeholder="بريد إلكتروني"
+          autocomplete="username"
+          required
+        >
+      </div>
+
+      <div class="field-group">
+        <div class="password-box">
+          <input
+            type="password"
+            class="input-control"
+            id="passwordField"
+            placeholder="كلمة المرور"
+            autocomplete="current-password"
+            required
+          >
+          <button type="button" class="toggle-eye" data-target="passwordField" aria-label="إظهار أو إخفاء كلمة المرور">
+            👁
+          </button>
+        </div>
+      </div>
+
+      <div class="terms-row">
+        <input type="checkbox" id="agreeTerms" checked>
+        <label for="agreeTerms">أوافق على سياسة الخصوصية و شروط الاستخدام</label>
+      </div>
+
+      <button type="submit" class="btn-submit-gold">تسجيل الدخول</button>
+      <button type="button" class="btn-home-dark" id="homeResetBtn">العودة إلى المنزل</button>
+      <button type="button" class="btn-home-dark" id="enterRechargePreviewBtn">معاينة المنصة</button>
+    </form>
+  </div>
+</div>
+
+<!-- المنصة من الداخل مع تبويب اختيار الشحن (#/rechargeSelect) والحساب -->
+<div class="app-wrapper" id="appWrapper">
+  <div class="brand-header">
+    <div class="brand-emblem-frame">
+      <div class="brand-emblem">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار BES global">
+          <defs>
+            <linearGradient id="besGoldInside" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f7df9e"/>
+              <stop offset="55%" stop-color="#d9a441"/>
+              <stop offset="100%" stop-color="#9c6a19"/>
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="22" stroke="url(#besGoldInside)" stroke-width="2.2"/>
+          <ellipse cx="32" cy="32" rx="10" ry="22" stroke="url(#besGoldInside)" stroke-width="1.5" opacity="0.8"/>
+          <path d="M10 35C22 25 42 25 54 29" stroke="url(#besGoldInside)" stroke-width="2" stroke-linecap="round"/>
+          <text x="32" y="37" text-anchor="middle" fill="#f7df9e" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" letter-spacing="1.2">BES</text>
+        </svg>
+      </div>
+    </div>
+    <div class="brand-name">BES global</div>
+    <div class="brand-sub">RECHARGE & MEMBER PORTAL</div>
+  </div>
+
+  <div class="platform-card">
+    <div class="top-bar">
+      <div>
+        <h2 class="user-meta-title" id="activeUserName">مرحباً بك في BES global</h2>
+        <p class="user-meta-sub" id="activeUserAccount">الحساب النشط</p>
+      </div>
+      <span class="status-pill">متصل</span>
+    </div>
+
+    <div class="market-strip"><span>● الأسواق التجريبية</span><span>BTC/USD <b>$67,420</b> <i>+1.24%</i></span><span>ETH/USD <b>$3,420</b> <i class="down">−0.38%</i></span></div>
+
+    <!-- عرض اختيار الشحن (#/rechargeSelect) -->
+    <div class="view-panel" id="panel-rechargeSelect">
+      <div class="page-title-row"><div><h3 class="section-heading">إيداع الرصيد</h3><p class="section-desc">اختر شبكة التحويل وأدخل بيانات طلبك</p></div><span class="demo-chip">تجريبي</span></div>
+      <div class="deposit-summary"><span>رصيد الحساب</span><strong id="depositBalance">$0.00</strong><small>لا يتم خصم أو إضافة أموال حقيقية في هذه النسخة</small></div>
+      <h4 class="subheading">اختر شبكة الإيداع</h4>
+      <div class="network-list" id="networkList">
+        <button class="network-option selected" data-network="BEP20-USDT"><span class="coin-icon usdt">₮</span><span><b>BEP20 – USDT</b><small>شبكة BNB Smart Chain</small></span><em>اختيار</em></button>
+        <button class="network-option" data-network="TRC20-USDT"><span class="coin-icon tron">◈</span><span><b>TRC20 – USDT</b><small>شبكة TRON</small></span><em>اختيار</em></button>
+        <button class="network-option" data-network="POLYGON-USDC"><span class="coin-icon polygon">⬡</span><span><b>POLYGON – USDC</b><small>شبكة Polygon</small></span><em>اختيار</em></button>
+        <button class="network-option" data-network="ERC20-USDT"><span class="coin-icon eth">◆</span><span><b>ERC20 – USDT</b><small>شبكة Ethereum</small></span><em>اختيار</em></button>
+        <button class="network-option" data-network="BEP20-USDC"><span class="coin-icon usdt">＄</span><span><b>BEP20 – USDC</b><small>شبكة BNB Smart Chain</small></span><em>اختيار</em></button>
+        <button class="network-option" data-network="ETH"><span class="coin-icon eth">◆</span><span><b>ETH</b><small>Ethereum</small></span><em>اختيار</em></button>
+      </div>
+      <div class="field-group"><label class="field-label" for="customAmountInput">مبلغ الإيداع (USD)</label><input type="number" min="1" step="any" class="input-control" id="customAmountInput" value="50" placeholder="أدخل المبلغ"></div>
+      <div class="field-group"><label class="field-label" for="depositTx">رقم العملية / TxID (اختياري في المعاينة)</label><input class="input-control" id="depositTx" placeholder="أدخل رقم المعاملة"></div>
+      <button type="button" class="btn-submit-gold" id="confirmRechargeBtn">إنشاء طلب إيداع تجريبي</button>
+      <p class="fine-print">لا ترسل أموالاً إلى أي عنوان من خلال هذه المعاينة. لم يتم إعداد محفظة استقبال أو بوابة دفع.</p>
+    </div>
+
+    <!-- عرض النظرة العامة -->
+    <div class="view-panel active" id="panel-overview">
+      <div class="welcome-line"><div><span class="muted-small">لوحة التحكم</span><h3 class="section-heading">مرحباً بك في BES GLOBAL</h3></div><span class="avatar">B</span></div>
+      <div class="balance-card"><div class="balance-head"><span>إجمالي الأصول</span><span class="demo-chip">حساب تجريبي</span></div><div class="balance-amount">$0.00</div><div class="balance-foot"><span>الأرباح <b>$0.00</b></span><span>الرصيد المتاح <b>$0.00</b></span></div></div>
+      <div class="quick-actions">
+        <button data-go="rechargeSelect"><span>＋</span><b>إيداع</b></button>
+        <button data-go="withdraw"><span>↗</span><b>سحب</b></button>
+        <button data-go="records"><span>◷</span><b>السجلات</b></button>
+        <button data-go="invite"><span>♧</span><b>دعوة</b></button>
+      </div>
+      <div class="section-line"><h4>خدمات المنصة</h4><span>استكشف الخدمات</span></div>
+      <div class="service-grid">
+        <button data-go="vip"><span class="service-icon">♛</span><b>مستويات VIP</b><small>تفاصيل العضوية</small></button>
+        <button data-go="rechargeSelect"><span class="service-icon">▣</span><b>إيداع الرصيد</b><small>طرق الإيداع</small></button>
+        <button data-go="withdraw"><span class="service-icon">⇧</span><b>طلب سحب</b><small>نموذج تجريبي</small></button>
+        <button data-go="invite"><span class="service-icon">♧</span><b>برنامج الدعوات</b><small>رمز الإحالة</small></button>
+      </div>
+      <div class="section-line"><h4>أسعار السوق</h4><span>بيانات توضيحية وليست مباشرة</span></div>
+      <div class="market-list"><div><span class="coin-icon btc">₿</span><b>BTC / USDT</b><strong>$67,420.00</strong><i>+1.24%</i></div><div><span class="coin-icon eth">◆</span><b>ETH / USDT</b><strong>$3,420.00</strong><i class="down">−0.38%</i></div><div><span class="coin-icon usdt">₮</span><b>BNB / USDT</b><strong>$612.40</strong><i>+0.62%</i></div></div>
+      <div class="notice-card">هذه نسخة واجهة تجريبية. الأرصدة والأسعار والأرباح المعروضة ليست بيانات مالية حقيقية.</div>
+    </div>
+
+    <!-- عرض الحساب -->
+    <div class="view-panel" id="panel-vip">
+      <h3 class="section-heading">مستويات VIP</h3><p class="section-desc">عرض توضيحي لدرجات العضوية. لا تمثل هذه المستويات عائداً أو ضماناً للربح.</p>
+      <div class="vip-list" id="vipList"></div>
+    </div>
+    <div class="view-panel" id="panel-records">
+      <h3 class="section-heading">سجل العمليات</h3><p class="section-desc">طلبات الإيداع والسحب المسجلة على هذا الجهاز فقط.</p>
+      <div class="history-box"><div class="history-title">الإيداعات</div><div id="rechargeHistoryList"><div class="history-item"><span>لا توجد عمليات بعد</span><span>—</span></div></div></div>
+      <div class="history-box"><div class="history-title">السحوبات</div><div id="withdrawHistoryList"><div class="history-item"><span>لا توجد عمليات بعد</span><span>—</span></div></div></div>
+    </div>
+    <div class="view-panel" id="panel-withdraw">
+      <h3 class="section-heading">طلب سحب</h3><p class="section-desc">نموذج توضيحي فقط؛ لا يتم تحويل أي أموال.</p>
+      <div class="deposit-summary"><span>الرصيد القابل للسحب</span><strong>$0.00</strong></div>
+      <div class="field-group"><label class="field-label" for="withdrawAmount">المبلغ (USD)</label><input id="withdrawAmount" class="input-control" type="number" min="1" placeholder="أدخل المبلغ"></div>
+      <div class="field-group"><label class="field-label" for="withdrawNetwork">شبكة السحب</label><select id="withdrawNetwork" class="input-control"><option>TRC20 – USDT</option><option>BEP20 – USDT</option><option>ERC20 – USDT</option></select></div>
+      <div class="field-group"><label class="field-label" for="withdrawAddress">عنوان المحفظة</label><input id="withdrawAddress" class="input-control" placeholder="عنوان المحفظة"></div>
+      <button class="btn-submit-gold" id="submitWithdraw">تسجيل طلب سحب تجريبي</button>
+      <p class="fine-print">لا تدخل مفاتيح خاصة أو كلمات مرور أو رموز تحقق هنا.</p>
+    </div>
+    <div class="view-panel" id="panel-invite">
+      <h3 class="section-heading">برنامج الدعوات</h3><p class="section-desc">شارك رمز الدعوة التجريبي مع أصدقائك.</p>
+      <div class="invite-card"><span>رمز الدعوة الخاص بك</span><strong id="overviewInviteCode">BES88421</strong><button class="btn-home-dark" id="copyInvite">نسخ الرمز</button></div>
+      <div class="stats-grid"><div class="stat-box"><div class="stat-label">عدد الدعوات</div><div class="stat-value">0</div></div><div class="stat-box"><div class="stat-label">مكافآت الإحالة</div><div class="stat-value">$0.00</div></div></div>
+      <p class="fine-print">لا توجد عمولات أو مكافآت فعلية مفعلة في النسخة التجريبية.</p>
+    </div>
+    <div class="view-panel" id="panel-account">
+      <h3 class="section-heading">حسابي</h3><div class="profile-card"><div class="avatar large">B</div><div><b id="accountFullName">عضو BES GLOBAL</b><small id="accountIdentifier">—</small></div></div>
+      <div class="profile-menu"><button data-go="records">سجل العمليات <span>‹</span></button><button data-go="invite">الدعوات والإحالات <span>‹</span></button><button id="accountSupportBtn">مركز المساعدة <span>‹</span></button><button id="logoutBtn">تسجيل الخروج <span>‹</span></button></div>
+      <div class="fine-print">BES GLOBAL · واجهة تجريبية</div>
+    </div>
+    <div class="bottom-nav" id="bottomNav">
+      <button data-route="overview" class="active"><span>⌂</span><small>الرئيسية</small></button>
+      <button data-route="vip"><span>♛</span><small>VIP</small></button>
+      <button data-route="rechargeSelect"><span>＋</span><small>إيداع</small></button>
+      <button data-route="records"><span>◷</span><small>السجلات</small></button>
+      <button data-route="account"><span>♙</span><small>حسابي</small></button>
+    </div>
+  </div>
+</div>
+
+
+<!-- نافذة الاشتراك / إنشاء حساب جديد -->
+<div class="modal-backdrop" id="registerModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">اشتراك — إنشاء حساب</div>
+      <a class="close-modal" id="closeModalBtn" href="#">إغلاق</a>
+    </div>
+
+    <div class="channel-switch" style="margin-bottom:14px;">
+      <button type="button" class="channel-btn active" id="btnRegEmail">
+        اشتراك بالبريد الإلكتروني
+      </button>
+      <button type="button" class="channel-btn" id="btnRegPhone">
+        اشتراك برقم الهاتف
+      </button>
+    </div>
+
+    <form onsubmit="handleRegisterSubmit(event)">
+      <div class="field-group">
+        <input type="text" class="input-control" id="regName" placeholder="الاسم الكامل" required>
+      </div>
+      <div class="field-group">
+        <input type="email" class="input-control" id="regAccount" placeholder="بريد إلكتروني" required>
+      </div>
+      <div class="field-group">
+        <input type="password" class="input-control" id="regPassword" placeholder="كلمة المرور" required>
+      </div>
+      <div class="field-group">
+        <input type="text" class="input-control" id="regInvite" placeholder="رمز الدعوة (اختياري)">
+      </div>
+      <button type="submit" class="btn-submit-gold">تأكيد الاشتراك</button>
+    </form>
+  </div>
+</div>
+
+<script>
+let currentLoginChannel="email", currentRegisterChannel="email", selectedAmount=50, selectedNetwork="BEP20-USDT";
+let rechargeHistory=JSON.parse(localStorage.getItem("bes_recharge_history")||"[]");
+let withdrawHistory=JSON.parse(localStorage.getItem("bes_withdraw_history")||"[]");
+let activeUser=null;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.classList.remove('show'),3200)}
+function setRoute(route){const routes=['overview','vip','rechargeSelect','records','withdraw','invite','account'];if(!routes.includes(route))route='overview';document.querySelectorAll('.view-panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+route));document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.route===route));try{history.replaceState(null,'','#/'+route)}catch(e){};renderHistories()}
+function populateUserShell(u){activeUser=u;let name=u?.full_name||'عضو BES GLOBAL',account=u?.email_or_phone||'معاينة داخلية',code=u?.invite_code||'BES88421';document.getElementById('activeUserName').textContent='مرحباً، '+name;document.getElementById('activeUserAccount').textContent=account;document.getElementById('accountFullName').textContent=name;document.getElementById('accountIdentifier').textContent=account;document.getElementById('overviewInviteCode').textContent=code}
+function enterPlatform(u,route='overview'){populateUserShell(u);document.getElementById('loginWrapper').classList.add('hidden');document.getElementById('appWrapper').classList.add('active');setRoute(route)}
+function exitPlatform(){localStorage.removeItem('bes_demo_session');document.getElementById('appWrapper').classList.remove('active');document.getElementById('loginWrapper').classList.remove('hidden');showToast('تم تسجيل الخروج')}
+function setLoginChannel(ch){currentLoginChannel=ch;let input=document.getElementById('accountField');document.getElementById('btnEmailChannel').classList.toggle('active',ch==='email');document.getElementById('btnPhoneChannel').classList.toggle('active',ch==='phone');input.type=ch==='email'?'email':'tel';input.placeholder=ch==='email'?'بريد إلكتروني':'رقم الهاتف';input.value=''}
+function setRegisterChannel(ch){currentRegisterChannel=ch;let input=document.getElementById('regAccount');document.getElementById('btnRegEmail').classList.toggle('active',ch==='email');document.getElementById('btnRegPhone').classList.toggle('active',ch==='phone');input.type=ch==='email'?'email':'tel';input.inputMode=ch==='email'?'email':'tel';input.autocomplete=ch==='email'?'email':'tel';input.placeholder=ch==='email'?'بريد إلكتروني':'مثال: 0550123456 أو +213550123456';input.value='';input.setCustomValidity('')}
+function togglePassword(id){let e=document.getElementById(id);e.type=e.type==='password'?'text':'password'}
+function openRegisterModal(){const modal=document.getElementById('registerModal');if(!modal)return;try{setRegisterChannel('email')}catch(e){}modal.style.display='flex';modal.classList.add('show');document.body.style.overflow='hidden'}
+function closeRegisterModal(){const modal=document.getElementById('registerModal');if(!modal)return;modal.classList.remove('show');modal.style.display='none';document.body.style.overflow=''}
+async function hashPassword(v){const data=new TextEncoder().encode(v);if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=2166136261;for(const b of data){h^=b;h=Math.imul(h,16777619)}return 'demo-'+(h>>>0).toString(16)}
+async function handleLoginSubmit(e){e.preventDefault();if(!document.getElementById('agreeTerms').checked)return showToast('يرجى الموافقة على الشروط');const account=document.getElementById('accountField').value.trim(),pass=document.getElementById('passwordField').value;if(!account||!pass)return showToast('أدخل بيانات الدخول');let users=JSON.parse(localStorage.getItem('bes_demo_users')||'[]'),hash=await hashPassword(pass),u=users.find(x=>x.email_or_phone===account&&x.password_hash===hash);if(!u)return showToast('الحساب غير موجود في هذه المعاينة. أنشئ حساباً تجريبياً أولاً.');localStorage.setItem('bes_demo_session',JSON.stringify({full_name:u.full_name,email_or_phone:u.email_or_phone,invite_code:u.invite_code}));enterPlatform(u);showToast('تم الدخول إلى الحساب التجريبي')}
+async function handleRegisterSubmit(e){e.preventDefault();let name=document.getElementById('regName').value.trim(),account=document.getElementById('regAccount').value.trim(),pass=document.getElementById('regPassword').value,invite=document.getElementById('regInvite').value.trim();if(!name)return showToast('أدخل الاسم الكامل');if(!account||pass.length<8)return showToast('أدخل بيانات صحيحة وكلمة مرور من 8 أحرف على الأقل');if(currentRegisterChannel==='phone'&&!/^\+?[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s()-]{6,18}$/.test(account))return showToast('أدخل رقم هاتف صحيحاً مع رمز الدولة عند الحاجة');if(currentRegisterChannel==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account))return showToast('أدخل بريداً إلكترونياً صحيحاً');let users=JSON.parse(localStorage.getItem('bes_demo_users')||'[]');if(users.some(x=>x.email_or_phone===account))return showToast('هذا الحساب مسجل مسبقاً على هذا الجهاز');let u={full_name:name,email_or_phone:account,login_channel:currentRegisterChannel,password_hash:await hashPassword(pass),invite_code:'BES'+Math.floor(10000+Math.random()*90000),invited_by:invite};users.push(u);localStorage.setItem('bes_demo_users',JSON.stringify(users));localStorage.setItem('bes_demo_session',JSON.stringify({full_name:name,email_or_phone:account,invite_code:u.invite_code}));closeRegisterModal();enterPlatform(u);showToast('تم إنشاء حساب تجريبي على هذا الجهاز') }
+function renderHistories(){let a=document.getElementById('rechargeHistoryList'),b=document.getElementById('withdrawHistoryList');if(a)a.innerHTML=rechargeHistory.length?rechargeHistory.slice(0,10).map(x=>`<div class="history-item"><span>$${Number(x.amount).toFixed(2)} · ${x.network}</span><span>${x.status}</span></div>`).join(''):'<div class="history-item"><span>لا توجد طلبات إيداع بعد</span><span>—</span></div>';if(b)b.innerHTML=withdrawHistory.length?withdrawHistory.slice(0,10).map(x=>`<div class="history-item"><span>$${Number(x.amount).toFixed(2)} · ${x.network}</span><span>${x.status}</span></div>`).join(''):'<div class="history-item"><span>لا توجد طلبات سحب بعد</span><span>—</span></div>'}
+function handleConfirmRecharge(){let amount=Number(document.getElementById('customAmountInput').value);if(!Number.isFinite(amount)||amount<1)return showToast('أدخل مبلغاً صحيحاً');rechargeHistory.unshift({amount,network:selectedNetwork,status:'تجريبي — غير مدفوع',tx:document.getElementById('depositTx').value.trim(),time:Date.now()});localStorage.setItem('bes_recharge_history',JSON.stringify(rechargeHistory.slice(0,30)));renderHistories();showToast('تم إنشاء طلب تجريبي فقط، لم يتم تحويل أي أموال');setRoute('records')}
+function submitWithdraw(){let amount=Number(document.getElementById('withdrawAmount').value),address=document.getElementById('withdrawAddress').value.trim(),network=document.getElementById('withdrawNetwork').value;if(!Number.isFinite(amount)||amount<1||!address)return showToast('أدخل المبلغ وعنوان المحفظة');withdrawHistory.unshift({amount,network,status:'تجريبي — غير منفذ',address,time:Date.now()});localStorage.setItem('bes_withdraw_history',JSON.stringify(withdrawHistory.slice(0,30)));renderHistories();showToast('تم تسجيل طلب سحب تجريبي فقط');setRoute('records')}
+document.addEventListener('DOMContentLoaded',()=>{
+ document.getElementById('btnEmailChannel').addEventListener('click',()=>setLoginChannel('email'));document.getElementById('btnPhoneChannel').addEventListener('click',()=>setLoginChannel('phone'));document.getElementById('btnRegEmail').addEventListener('click',()=>setRegisterChannel('email'));document.getElementById('btnRegPhone').addEventListener('click',()=>setRegisterChannel('phone'));
+ document.getElementById('toggleModeBtn').addEventListener('click',e=>{e.preventDefault();openRegisterModal()});document.getElementById('closeModalBtn').addEventListener('click',e=>{e.preventDefault();closeRegisterModal()});document.getElementById('homeResetBtn').addEventListener('click',()=>{document.getElementById('loginForm').reset();setLoginChannel('email')});document.getElementById('logoutBtn').addEventListener('click',exitPlatform);
+ document.getElementById('confirmRechargeBtn').addEventListener('click',handleConfirmRecharge);document.getElementById('submitWithdraw').addEventListener('click',submitWithdraw);document.getElementById('accountSupportBtn').addEventListener('click',()=>showToast('سيتم ربط مركز المساعدة عند إعداد قنوات الدعم'));
+ document.getElementById('enterRechargePreviewBtn').addEventListener('click',()=>enterPlatform({full_name:'زائر المعاينة',email_or_phone:'معاينة محلية',invite_code:'BES88421'}));
+ document.querySelectorAll('.toggle-eye').forEach(b=>b.addEventListener('click',()=>togglePassword(b.dataset.target||'passwordField')));
+ document.querySelectorAll('.bottom-nav button').forEach(b=>b.addEventListener('click',()=>setRoute(b.dataset.route)));
+ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>setRoute(b.dataset.go)));
+ document.querySelectorAll('.network-option').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.network-option').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selectedNetwork=b.dataset.network}));
+ document.getElementById('copyInvite').addEventListener('click',async()=>{let code=document.getElementById('overviewInviteCode').textContent;try{await navigator.clipboard.writeText(code);showToast('تم نسخ رمز الدعوة')}catch(e){showToast('رمز الدعوة: '+code)}});
+ document.getElementById('registerModal').addEventListener('click',e=>{if(e.target.id==='registerModal')closeRegisterModal()});
+ const vip=document.getElementById('vipList');const levels=[['VIP 1','$2','$6'],['VIP 2','$10','$30'],['VIP 3','$33','$99'],['VIP 4','$172','$500'],['VIP 5','$552','$1,600'],['VIP 6','$1,420','$4,000'],['VIP 7','$4,200','$10,000']];vip.innerHTML=levels.map((v,i)=>`<div class="vip-card"><div><b>${v[0]}</b><br><small>مستوى عضوية تجريبي</small></div><div style="text-align:left"><strong>${v[1]}</strong><br><em>قيمة توضيحية · ${v[2]}</em></div></div>`).join('');
+ renderHistories();let session=JSON.parse(localStorage.getItem('bes_demo_session')||'null');if(session)enterPlatform(session,location.hash.replace('#/','')||'overview');else if(location.hash==='#/rechargeSelect'){};
+});
+</script>
+</body>
+</html>
