@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عجلة الروليت</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  }
+
+  body {
+    background-color: #111111;
+    color: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .roulette-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+  }
+
+  .roulette-title {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffdf2b;
+    margin-bottom: 16px;
+  }
+
+  .wheel-wrapper {
+    position: relative;
+    width: 310px;
+    height: 310px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  canvas#rouletteCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+  }
+
+  .center-pointer {
+    position: absolute;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe680, #f5b014);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+  }
+
+  .center-pointer::before {
+    content: '';
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 11px solid transparent;
+    border-right: 11px solid transparent;
+    border-bottom: 26px solid #ff5747;
+    filter: drop-shadow(0 -2px 2px rgba(0,0,0,0.2));
+  }
+
+  .center-dot {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff8577, #f43b2c);
+    border: 2px solid #ff9e94;
+  }
+
+  .spins-counter {
+    font-size: 16px;
+    color: #e0e0e0;
+    margin-bottom: 18px;
+    font-weight: 500;
+  }
+
+  .spin-btn {
+    width: 100%;
+    padding: 14px 0;
+    background: linear-gradient(180deg, #ffdf2b 0%, #f5c700 100%);
+    color: #1a1a1a;
+    font-size: 19px;
+    font-weight: bold;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(245, 199, 0, 0.35);
+    transition: transform 0.15s, opacity 0.2s;
+  }
+
+  .spin-btn:active {
+    transform: scale(0.97);
+  }
+
+  .spin-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .result-toast {
+    margin-top: 15px;
+    min-height: 24px;
+    font-size: 15px;
+    color: #ffdf2b;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<div class="roulette-container">
+  <h1 class="roulette-title">عجلة الروليت</h1>
+
+  <div class="wheel-wrapper">
+    <canvas id="rouletteCanvas" width="600" height="600"></canvas>
+    <div class="center-pointer">
+      <div class="center-dot"></div>
+    </div>
+  </div>
+
+  <div class="spins-counter">
+    عدد السحوبات المتاحة <span id="spinsCount">0</span>
+  </div>
+
+  <button class="spin-btn" id="spinBtn">اليانصيب</button>
+
+  <div class="result-toast" id="resultText"></div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://gcerfvlamqniihomqpdh.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_TxfChoB6Onk6gmGXML-ttQ_0I_EfSVw';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const canvas = document.getElementById('rouletteCanvas');
+  const ctx = canvas.getContext('2d');
+  const spinBtn = document.getElementById('spinBtn');
+  const spinsCountEl = document.getElementById('spinsCount');
+  const resultText = document.getElementById('resultText');
+
+  const prizes = [
+    { value: '0.1', unit: 'USDT', color: '#FFF8B8' },
+    { value: '8.8', unit: 'USDT', color: '#FFD41D' },
+    { value: '18',  unit: 'USDT', color: '#FFF8B8' },
+    { value: '58',  unit: 'USDT', color: '#FFD41D' },
+    { value: '88',  unit: 'USDT', color: '#FFF8B8' },
+    { value: '188', unit: 'USDT', color: '#FFD41D' },
+    { value: '388', unit: 'USDT', color: '#FFF8B8' },
+    { value: '888', unit: 'USDT', color: '#FFD41D' }
+  ];
+
+  const numSegments = prizes.length;
+  const arcSize = (2 * Math.PI) / numSegments;
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+  const outerRadius = 295;
+  const innerRadius = 248;
+
+  let currentRotation = 0;
+  let isSpinning = false;
+  let availableSpins = 0;
+
+  function updateUI() {
+    spinsCountEl.textContent = availableSpins;
+    spinBtn.disabled = isSpinning || availableSpins <= 0;
+  }
+
+  function drawWheel(rotationAngle) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const borderGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    borderGrad.addColorStop(0, '#FF8070');
+    borderGrad.addColorStop(1, '#F24438');
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, outerRadius, 0, 2 * Math.PI);
+    ctx.fillStyle = borderGrad;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, innerRadius + 4, 0, 2 * Math.PI);
+    ctx.fillStyle = '#D93426';
+    ctx.fill();
+
+    const numLights = 16;
+    const lightRadius = (outerRadius + innerRadius) / 2 + 2;
+    for (let i = 0; i < numLights; i++) {
+      const angle = rotationAngle + (i * 2 * Math.PI) / numLights;
+      const lx = centerX + Math.cos(angle) * lightRadius;
+      const ly = centerY + Math.sin(angle) * lightRadius;
+
+      ctx.beginPath();
+      ctx.arc(lx, ly, 8.5, 0, 2 * Math.PI);
+      ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : '#FF9A8E';
+      ctx.fill();
+    }
+
+    const startOffset = -Math.PI / 2 - arcSize / 2;
+
+    for (let i = 0; i < numSegments; i++) {
+      const angle = rotationAngle + startOffset + i * arcSize;
+
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, innerRadius, angle, angle + arcSize);
+      ctx.closePath();
+      ctx.fillStyle = prizes[i].color;
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(angle + arcSize / 2 + Math.PI / 2);
+
+      ctx.fillStyle = '#1E1E1E';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(prizes[i].value, 0, -185);
+
+      ctx.fillStyle = '#333333';
+      ctx.font = '600 22px sans-serif';
+      ctx.fillText(prizes[i].unit, 0, -145);
+
+      ctx.restore();
+    }
+  }
+
+  async function loadAvailableSpinsFromSupabase() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) {
+      resultText.textContent = 'يرجى تسجيل الدخول لحسابك أولاً.';
+      updateUI();
+      return;
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const isTuesday = new Date().getUTCDay() === 2;
+
+    await supabaseClient
+      .from('roulette_users')
+      .upsert({ user_id: session.user.id }, { onConflict: 'user_id', ignoreDuplicates: true });
+
+    const { data: record, error } = await supabaseClient
+      .from('roulette_users')
+      .select('*')
+      .eq('user_id', session.user.id)
+      .single();
+
+    if (error || !record) {
+      updateUI();
+      return;
+    }
+
+    let spins = 0;
+    if (record.first_login_date === todayStr && !record.first_day_spin_used) {
+      spins += 1;
+    }
+    if (isTuesday && record.last_tuesday_gift_date !== todayStr) {
+      spins += 1;
+    }
+
+    availableSpins = spins;
+    updateUI();
+  }
+
+  function animateToIndex(winningIndex, prizeValue, prizeUnit, remainingSpins) {
+    isSpinning = true;
+    spinBtn.disabled = true;
+    resultText.textContent = '';
+
+    const targetSectorAngle = (numSegments - winningIndex) * arcSize;
+    const extraSpins = 6 * 2 * Math.PI;
+    const currentMod = currentRotation % (2 * Math.PI);
+    const targetRotation = currentRotation - currentMod + extraSpins + targetSectorAngle;
+
+    const duration = 4500;
+    const startTime = performance.now();
+    const initialRotation = currentRotation;
+
+    function easeOutQuart(t) {
+      return 1 - Math.pow(1 - t, 4);
+    }
+
+    function animate(currentTime) {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutQuart(progress);
+
+      currentRotation = initialRotation + (targetRotation - initialRotation) * easedProgress;
+      drawWheel(currentRotation);
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        isSpinning = false;
+        availableSpins = remainingSpins;
+        updateUI();
+        resultText.textContent = `مبروك! لقد ربحت ${prizeValue} ${prizeUnit}`;
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  async function spinRoulette() {
+    if (isSpinning) return;
+
+    spinBtn.disabled = true;
+    resultText.textContent = 'جاري التحقق من السحب...';
+
+    const { data, error } = await supabaseClient.rpc('spin_roulette');
+
+    if (error || !data) {
+      resultText.textContent = 'تعذر إتمام السحب، حاول مرة أخرى.';
+      updateUI();
+      return;
+    }
+
+    if (!data.ok) {
+      availableSpins = data.available_spins ?? 0;
+      updateUI();
+      resultText.textContent = data.message || 'لا توجد سحوبات متاحة حالياً.';
+      return;
+    }
+
+    animateToIndex(data.prize_index ?? 0, data.prize ?? 0.1, data.unit ?? 'USDT', data.available_spins ?? 0);
+  }
+
+  drawWheel(currentRotation);
+  loadAvailableSpinsFromSupabase();
+  spinBtn.addEventListener('click', spinRoulette);
+</script>
+
+</body>
+</html>
